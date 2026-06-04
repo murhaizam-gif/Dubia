@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pengurusan Kolam Ikan</title>
+<style>
+  :root {
+    --bg:#f0f4f8; --surface:#fff; --surface2:#e8f5ee; --border:#d0dde8;
+    --accent:#1a7a40; --accent2:#22a05a; --warn:#d97706; --danger:#dc2626;
+    --text:#1a2e1e; --muted:#6b7c74; --header-bg:#1a3a28;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;}
+
+  header{padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--header-bg);z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.18);}
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo-icon{width:34px;height:34px;background:var(--accent2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+  h1{font-size:1rem;font-weight:700;color:#fff;}
+  .subtitle{font-size:0.65rem;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.05em;}
+  .header-right{display:flex;gap:8px;}
+
+  .btn{padding:8px 16px;border-radius:7px;border:none;cursor:pointer;font-family:inherit;font-weight:600;font-size:0.82rem;transition:all 0.15s;}
+  .btn-primary{background:var(--accent2);color:#fff;}.btn-primary:hover{background:#1a8a4a;}
+  .btn-ghost{background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.2);}.btn-ghost:hover{background:rgba(255,255,255,0.22);}
+  .btn-outline{background:#f0faf4;border:1px solid #bbddc8;color:var(--accent);padding:6px 12px;font-size:0.78rem;}.btn-outline:hover{background:var(--accent);color:#fff;}
+  .btn-danger{background:transparent;color:var(--danger);border:1px solid #fca5a5;padding:5px 10px;font-size:0.75rem;}.btn-danger:hover{background:var(--danger);color:#fff;border-color:var(--danger);}
+
+  main{max-width:1240px;margin:0 auto;padding:26px 22px;}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:17px;box-shadow:0 1px 3px rgba(0,0,0,0.05);position:relative;overflow:hidden;}
+  .stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transition:transform 0.3s;}
+  .stat-card:hover::after{transform:scaleX(1);}
+  .stat-label{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:5px;}
+  .stat-value{font-size:1.8rem;font-weight:700;color:var(--accent);line-height:1;}
+  .stat-sub{font-size:0.72rem;color:var(--muted);margin-top:3px;}
+
+  .tab-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px;}
+  .tabs{display:flex;gap:2px;background:#e2e8f0;border-radius:8px;padding:3px;}
+  .tab{padding:7px 18px;border-radius:6px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.15s;color:var(--muted);border:none;background:transparent;font-family:inherit;}
+  .tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,0.1);}
+
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .section-title{font-size:0.95rem;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .section-title::before{content:'';width:4px;height:16px;background:var(--accent);border-radius:2px;display:inline-block;}
+
+  .pond-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}
+  .pond-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);transition:all 0.2s;cursor:pointer;}
+  .pond-card:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(26,122,64,0.1);transform:translateY(-1px);}
+  .pond-card.expanded{border-color:var(--accent);box-shadow:0 4px 16px rgba(26,122,64,0.12);}
+  .pond-card-top{padding:16px;}
+  .pond-wave{height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200%;animation:wave 3s linear infinite;}
+  @keyframes wave{0%{background-position:0%}100%{background-position:200%}}
+
+  .pond-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}
+  .pond-name{font-size:1rem;font-weight:700;}
+  .pond-meta{font-size:0.78rem;color:var(--muted);margin-bottom:12px;}
+  .pond-badge{font-size:0.68rem;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap;}
+  .badge-active{background:#dcfce7;color:#166534;}
+  .badge-panen{background:#fef3c7;color:#92400e;}
+  .badge-tuai{background:#ede9fe;color:#5b21b6;}
+
+  .pond-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f8fafc;border-radius:8px;padding:11px;margin-bottom:12px;}
+  .ps-label{font-size:0.63rem;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:0.04em;}
+  .ps-value{font-size:0.95rem;font-weight:700;color:var(--text);margin-top:1px;}
+  .ps-value.ok{color:var(--accent);}
+  .ps-value.warn{color:var(--warn);}
+  .ps-value.danger{color:var(--danger);}
+
+  .pond-nota{font-size:0.75rem;color:var(--muted);font-style:italic;margin-bottom:12px;}
+  .pond-actions{display:flex;gap:6px;}
+  .card-btn-rekod{flex:1;background:#f0faf4;border:1px solid #bbddc8;border-radius:7px;padding:7px 0;font-size:0.78rem;color:var(--accent);font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;}
+  .card-btn-rekod:hover{background:var(--accent);color:#fff;}
+
+  .rekod-panel{border-top:1px solid #d4eada;background:#f5fbf6;}
+  .rekod-panel-header{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;background:#e8f5ee;border-bottom:1px solid #d4eada;}
+  .rekod-panel-title{font-size:0.78rem;font-weight:700;color:var(--accent);}
+  .rekod-item{padding:10px 16px;border-bottom:1px solid #ddeee3;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+  .rekod-item:last-child{border-bottom:none;}
+  .rekod-item-date{font-size:0.78rem;font-weight:700;color:var(--text);white-space:nowrap;}
+  .rekod-item-nota{font-size:0.8rem;color:var(--muted);margin-top:2px;line-height:1.4;}
+  .rekod-item-actions{display:flex;gap:4px;flex-shrink:0;margin-top:1px;}
+  .ri-btn{border-radius:5px;padding:3px 9px;font-size:0.72rem;font-family:inherit;font-weight:600;cursor:pointer;transition:all 0.15s;border:1px solid;}
+  .ri-btn-edit{background:#f0faf4;border-color:#bbddc8;color:var(--accent);}.ri-btn-edit:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .ri-btn-del{background:transparent;border-color:#fca5a5;color:var(--danger);}.ri-btn-del:hover{background:var(--danger);color:#fff;border-color:var(--danger);}
+
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.05);}
+  .table-toolbar{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;flex-wrap:wrap;}
+  table{width:100%;border-collapse:collapse;}
+  th{padding:10px 16px;text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);background:#f8fafc;}
+  td{padding:11px 16px;font-size:0.84rem;border-bottom:1px solid #f0f4f8;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#f5fbf6;}
+
+  .age-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:0.74rem;font-weight:600;}
+  .age-pill.ok{background:#dcfce7;color:#166534;}
+  .age-pill.warn{background:#fef3c7;color:#92400e;}
+  .age-pill.danger{background:#fee2e2;color:#991b1b;}
+  .dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+
+  .rekod-card-list{display:none;padding:12px;}
+  .rekod-card{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:13px;margin-bottom:10px;}
+  .rekod-card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+  .rekod-card-kolam{font-weight:700;font-size:0.9rem;}
+  .rekod-card-date{font-size:0.73rem;color:var(--muted);margin-top:2px;}
+  .rekod-card-nota{font-size:0.82rem;color:var(--muted);margin-bottom:10px;line-height:1.4;}
+  .rekod-card-foot{display:flex;gap:6px;padding-top:9px;border-top:1px solid var(--border);}
+
+  .search-box{background:#fff;border:1px solid var(--border);border-radius:7px;padding:7px 12px;color:var(--text);font-family:inherit;font-size:0.82rem;outline:none;width:200px;transition:border-color 0.2s;}
+  .search-box:focus{border-color:var(--accent);}
+  .search-box::placeholder{color:#aab;}
+  .filter-sel{background:#fff;border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-family:inherit;font-size:0.8rem;outline:none;cursor:pointer;}
+  .filter-sel:focus{border-color:var(--accent);}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--muted);}
+  .empty-icon{font-size:2.5rem;margin-bottom:10px;opacity:0.35;}
+  .empty-text{font-size:0.85rem;}
+  .no-records{text-align:center;padding:28px;color:var(--muted);font-size:0.82rem;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;}
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px;width:100%;max-width:480px;transform:translateY(10px);transition:transform 0.2s;box-shadow:0 16px 40px rgba(0,0,0,0.15);}
+  .modal-overlay.open .modal{transform:translateY(0);}
+  .modal-sm{max-width:360px;}
+  .modal-title{font-size:1rem;font-weight:700;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+  .form-group{margin-bottom:14px;}
+  .form-label{display:block;font-size:0.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px;}
+  .form-input,.form-select{width:100%;background:#f8fafc;border:1px solid var(--border);border-radius:7px;padding:9px 12px;color:var(--text);font-family:inherit;font-size:0.87rem;outline:none;transition:border-color 0.15s;}
+  .form-input:focus,.form-select:focus{border-color:var(--accent);background:#fff;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+  .btn-modal-ghost{padding:8px 16px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;font-weight:600;font-size:0.82rem;transition:all 0.15s;}
+  .btn-modal-ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+  .catatan-info-box{background:#f0faf4;border:1px solid #c6e8d0;border-radius:8px;padding:10px 14px;margin-bottom:16px;}
+  .catatan-info-kolam{font-size:0.86rem;font-weight:700;color:var(--accent);}
+  .catatan-info-tarikh{font-size:0.74rem;color:var(--muted);margin-top:2px;}
+
+  @media(max-width:768px){
+    main{padding:13px 11px;}
+    header{padding:11px 14px;}
+    h1{font-size:0.88rem;}
+    .header-right .btn{padding:7px 10px;font-size:0.75rem;}
+    .stats-row{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+    .stat-card{padding:12px;}
+    .stat-value{font-size:1.5rem;}
+    .pond-grid{grid-template-columns:1fr;}
+    table{display:none;}
+    .rekod-card-list{display:block;}
+    .table-toolbar{flex-direction:column;align-items:stretch;}
+    .search-box{width:100%;}
+    .form-row{grid-template-columns:1fr;}
+    .modal{margin:12px;max-height:90vh;overflow-y:auto;}
+    .modal-sm{max-width:calc(100vw - 24px);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🐟</div>
+    <div>
+      <div class="subtitle">SISTEM REKOD</div>
+      <h1>Pengurusan Kolam Ikan</h1>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost" onclick="bukaModalKolam()">+ Kolam Baru</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="tab-row">
+    <div class="tabs">
+      <button class="tab active" id="tab-btn-dashboard" onclick="switchTab('dashboard')">Dashboard Kolam</button>
+      <button class="tab" id="tab-btn-rekod" onclick="switchTab('rekod')">Semua Rekod</button>
+    </div>
+    <span style="font-size:0.72rem;color:var(--muted);" id="lastUpdate"></span>
+  </div>
+
+  <div id="view-dashboard">
+    <div class="section-header">
+      <div class="section-title">Semua Kolam</div>
+    </div>
+    <div class="pond-grid" id="pondGrid"></div>
+  </div>
+
+  <div id="view-rekod" style="display:none;">
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <div class="section-title" style="font-size:0.88rem;">Log Semua Rekod</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="search-box" id="searchBox" placeholder="Cari kolam / catatan..." oninput="renderRekod()">
+          <select class="filter-sel" id="filterKolam" onchange="renderRekod()">
+            <option value="">Semua Kolam</option>
+          </select>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Kolam</th>
+            <th>Tarikh Rekod</th>
+            <th>Umur Rekod</th>
+            <th>Catatan</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rekodTable"></tbody>
+      </table>
+      <div class="rekod-card-list" id="rekodCardList"></div>
+    </div>
+  </div>
+</main>
+
+<!-- Modal Kolam -->
+<div class="modal-overlay" id="modal-kolam">
+  <div class="modal">
+    <div class="modal-title" id="kolam-modal-title">🏊 Tambah Kolam Baru</div>
+    <input type="hidden" id="k-id">
+    <div class="form-group">
+      <label class="form-label">Nama Kolam</label>
+      <input class="form-input" id="k-nama" placeholder="cth: Kolam 1, Kolam Tilapia A">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Spesies Ikan</label>
+        <select class="form-select" id="k-spesies">
+          <option>Tilapia</option><option>Keli</option><option>Haruan</option>
+          <option>Patin</option><option>Siakap</option><option>Baung</option><option>Lain-lain</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bilangan (ekor)</label>
+        <input class="form-input" id="k-bilangan" type="number" placeholder="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Tarikh Masuk</label>
+        <input class="form-input" id="k-tarikh" type="date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Jenis Kolam</label>
+        <select class="form-select" id="k-jenis">
+          <option>Tanah</option><option>Terpal</option><option>Simen</option>
+          <option>Sangkar</option><option>Akuarium</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Saiz Kolam</label>
+        <input class="form-input" id="k-saiz" placeholder="cth: 20m x 10m">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Saiz Benih Masuk</label>
+        <select class="form-select" id="k-saiz-benih">
+          <option>Benih (&lt;3cm)</option><option>Anak (3–8cm)</option>
+          <option>Remaja (8–15cm)</option><option>Dewasa (&gt;15cm)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nota Kolam</label>
+      <input class="form-input" id="k-nota" placeholder="sumber benih, lokasi, maklumat lain...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-modal-ghost" onclick="tutupModal('modal-kolam')">Batal</button>
+      <button class="btn btn-primary" onclick="simpanKolam()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Catatan (tambah rekod pada kolam sedia ada) -->
+<div class="modal-overlay" id="modal-catatan">
+  <div class="modal modal-sm">
+    <div class="modal-title" id="catatan-modal-title">📝 Tambah Catatan</div>
+    <input type="hidden" id="c-kolam-id">
+    <input type="hidden" id="c-rekod-id">
+    <div class="catatan-info-box">
+      <div class="catatan-info-kolam" id="c-info-kolam">—</div>
+      <div class="catatan-info-tarikh" id="c-info-tarikh">—</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Catatan</label>
+      <textarea class="form-input" id="c-nota" rows="4"
+        placeholder="cth: tukar air, beri ubat, berat semasa 250g, ikan sakit..."
+        style="resize:vertical;font-family:inherit;line-height:1.5;"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-modal-ghost" onclick="tutupModal('modal-catatan')">Batal</button>
+      <button class="btn btn-primary" onclick="simpanCatatan()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KK = 'ikan_kolam_v2';
+const RK = 'ikan_rekod_v2';
+const loadKolam = () => { try { return JSON.parse(localStorage.getItem(KK))||[]; } catch { return []; } };
+const loadRekod = () => { try { return JSON.parse(localStorage.getItem(RK))||[]; } catch { return []; } };
+const saveKolam = d => localStorage.setItem(KK, JSON.stringify(d));
+const saveRekod = d => localStorage.setItem(RK, JSON.stringify(d));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+let expandedId = null;
+let activeTab = 'dashboard';
+
+const daysSince = t => t ? Math.floor((Date.now()-new Date(t))/86400000) : 0;
+const fmtTarikh = t => t ? new Date(t).toLocaleDateString('ms-MY',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const todayStr = () => new Date().toISOString().split('T')[0];
+const agePill = d => {
+  const c = d<60?'ok':d<120?'warn':'danger';
+  return `<span class="age-pill ${c}"><span class="dot"></span>${d} hari</span>`;
+};
+
+// ── Modal ─────────────────────────────────────────────────
+function bukaModal(id){ document.getElementById(id).classList.add('open'); }
+function tutupModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el=>
+  el.addEventListener('click',e=>{ if(e.target===el) el.classList.remove('open'); })
+);
+
+// ── Kolam ─────────────────────────────────────────────────
+function bukaModalKolam(kolamId){
+  document.getElementById('k-id').value = kolamId||'';
+  if(kolamId){
+    const k = loadKolam().find(x=>x.id===kolamId);
+    if(!k) return;
+    document.getElementById('kolam-modal-title').textContent = '✏️ Edit Kolam';
+    document.getElementById('k-nama').value = k.nama;
+    document.getElementById('k-spesies').value = k.spesies;
+    document.getElementById('k-bilangan').value = k.bilangan;
+    document.getElementById('k-tarikh').value = k.tarikh;
+    document.getElementById('k-jenis').value = k.jenis;
+    document.getElementById('k-saiz').value = k.saiz||'';
+    document.getElementById('k-saiz-benih').value = k.saizBenih||'Benih (<3cm)';
+    document.getElementById('k-nota').value = k.nota||'';
+  } else {
+    document.getElementById('kolam-modal-title').textContent = '🏊 Tambah Kolam Baru';
+    ['k-nama','k-saiz','k-nota'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('k-bilangan').value='';
+    document.getElementById('k-tarikh').value = todayStr();
+    document.getElementById('k-spesies').value='Tilapia';
+    document.getElementById('k-jenis').value='Tanah';
+    document.getElementById('k-saiz-benih').value='Benih (<3cm)';
+  }
+  bukaModal('modal-kolam');
+}
+
+function simpanKolam(){
+  const nama = document.getElementById('k-nama').value.trim();
+  if(!nama){ alert('Nama kolam diperlukan.'); return; }
+  const kolams = loadKolam();
+  const editId = document.getElementById('k-id').value;
+  const data = {
+    nama,
+    spesies: document.getElementById('k-spesies').value,
+    bilangan: parseInt(document.getElementById('k-bilangan').value)||0,
+    tarikh: document.getElementById('k-tarikh').value,
+    jenis: document.getElementById('k-jenis').value,
+    saiz: document.getElementById('k-saiz').value.trim(),
+    saizBenih: document.getElementById('k-saiz-benih').value,
+    nota: document.getElementById('k-nota').value.trim(),
+  };
+  if(editId){
+    const i = kolams.findIndex(k=>k.id===editId);
+    if(i!==-1) kolams[i]={...kolams[i],...data};
+  } else {
+    kolams.push({id:uid(),...data,ciptaTarikh:new Date().toISOString()});
+  }
+  saveKolam(kolams);
+  tutupModal('modal-kolam');
+  renderAll();
+}
+
+function padamKolam(id){
+  if(!confirm('Padam kolam dan semua rekornya?')) return;
+  saveKolam(loadKolam().filter(k=>k.id!==id));
+  saveRekod(loadRekod().filter(r=>r.kolamId!==id));
+  if(expandedId===id) expandedId=null;
+  renderAll();
+}
+
+// ── Catatan ───────────────────────────────────────────────
+function bukaCatatan(kolamId){
+  const k = loadKolam().find(x=>x.id===kolamId);
+  if(!k) return;
+  document.getElementById('c-kolam-id').value = kolamId;
+  document.getElementById('c-rekod-id').value = '';
+  document.getElementById('catatan-modal-title').textContent = '📝 Tambah Catatan';
+  document.getElementById('c-info-kolam').textContent = k.nama+' · '+k.spesies+' ('+k.bilangan.toLocaleString()+' ekor)';
+  document.getElementById('c-info-tarikh').textContent = 'Tarikh: '+fmtTarikh(todayStr());
+  document.getElementById('c-nota').value = '';
+  bukaModal('modal-catatan');
+  setTimeout(()=>document.getElementById('c-nota').focus(),150);
+}
+
+function editCatatan(rekodId){
+  const r = loadRekod().find(x=>x.id===rekodId);
+  if(!r) return;
+  const k = loadKolam().find(x=>x.id===r.kolamId);
+  document.getElementById('c-kolam-id').value = r.kolamId;
+  document.getElementById('c-rekod-id').value = r.id;
+  document.getElementById('catatan-modal-title').textContent = '✏️ Edit Catatan';
+  document.getElementById('c-info-kolam').textContent = k ? k.nama+' · '+k.spesies : '—';
+  document.getElementById('c-info-tarikh').textContent = 'Tarikh rekod: '+fmtTarikh(r.tarikh);
+  document.getElementById('c-nota').value = r.nota||'';
+  bukaModal('modal-catatan');
+  setTimeout(()=>document.getElementById('c-nota').focus(),150);
+}
+
+function simpanCatatan(){
+  const kolamId = document.getElementById('c-kolam-id').value;
+  const nota = document.getElementById('c-nota').value.trim();
+  const editId = document.getElementById('c-rekod-id').value;
+  const rekods = loadRekod();
+  if(editId){
+    const i = rekods.findIndex(r=>r.id===editId);
+    if(i!==-1) rekods[i].nota = nota;
+  } else {
+    rekods.push({id:uid(),kolamId,tarikh:todayStr(),nota,ciptaTarikh:new Date().toISOString()});
+  }
+  saveRekod(rekods);
+  tutupModal('modal-catatan');
+  renderAll();
+}
+
+function padamRekod(id){
+  if(!confirm('Padam rekod ini?')) return;
+  saveRekod(loadRekod().filter(r=>r.id!==id));
+  renderAll();
+}
+
+// ── Tabs ──────────────────────────────────────────────────
+function switchTab(name){
+  activeTab=name;
+  document.getElementById('view-dashboard').style.display = name==='dashboard'?'':'none';
+  document.getElementById('view-rekod').style.display = name==='rekod'?'':'none';
+  document.getElementById('tab-btn-dashboard').classList.toggle('active',name==='dashboard');
+  document.getElementById('tab-btn-rekod').classList.toggle('active',name==='rekod');
+  if(name==='rekod') renderRekod();
+}
+
+function toggleExpand(id){
+  expandedId = expandedId===id ? null : id;
+  renderDashboard();
+}
+
+// ── Render ────────────────────────────────────────────────
+function renderAll(){
+  renderStats();
+  renderDashboard();
+  if(activeTab==='rekod') renderRekod();
+  updateFilterKolam();
+  document.getElementById('lastUpdate').textContent =
+    'Dikemas kini: '+new Date().toLocaleString('ms-MY');
+}
+
+function renderStats(){
+  const kolams = loadKolam();
+  const rekods = loadRekod();
+  const totalEkor = kolams.reduce((s,k)=>s+(k.bilangan||0),0);
+  const rekodHariIni = rekods.filter(r=>r.tarikh===todayStr()).length;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Jumlah Kolam</div><div class="stat-value">${kolams.length}</div><div class="stat-sub">kolam berdaftar</div></div>
+    <div class="stat-card"><div class="stat-label">Jumlah Ekor</div><div class="stat-value">${totalEkor.toLocaleString()}</div><div class="stat-sub">semua kolam</div></div>
+    <div class="stat-card"><div class="stat-label">Jumlah Rekod</div><div class="stat-value">${rekods.length}</div><div class="stat-sub">catatan keseluruhan</div></div>
+    <div class="stat-card"><div class="stat-label">Rekod Hari Ini</div><div class="stat-value" style="color:var(--warn)">${rekodHariIni}</div><div class="stat-sub">entri hari ini</div></div>
+  `;
+}
+
+function renderDashboard(){
+  const kolams = loadKolam();
+  const rekods = loadRekod();
+  const grid = document.getElementById('pondGrid');
+  if(!kolams.length){
+    grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🏗️</div><div class="empty-text">Tiada kolam lagi. Tambah kolam baru untuk mulakan.</div></div>`;
+    return;
+  }
+  grid.innerHTML = kolams.map(k=>{
+    const umur = daysSince(k.tarikh);
+    const ac = umur<60?'ok':umur<120?'warn':'danger';
+    const badgeTxt = umur<60?'Aktif':umur<150?'Membesar':'Sedia Tuai';
+    const badgeCls = umur<60?'badge-active':umur<150?'badge-panen':'badge-tuai';
+    const kr = rekods.filter(r=>r.kolamId===k.id).sort((a,b)=>new Date(b.tarikh)-new Date(a.tarikh));
+    const isExp = expandedId===k.id;
+
+    let panelHtml='';
+    if(isExp){
+      const items = kr.length
+        ? kr.map(r=>`
+          <div class="rekod-item">
+            <div style="flex:1;min-width:0;">
+              <div class="rekod-item-date">${fmtTarikh(r.tarikh)}</div>
+              <div class="rekod-item-nota">${r.nota||'<em style="opacity:0.45">Tiada catatan</em>'}</div>
+            </div>
+            <div class="rekod-item-actions">
+              <button class="ri-btn ri-btn-edit" onclick="event.stopPropagation();editCatatan('${r.id}')">Edit</button>
+              <button class="ri-btn ri-btn-del" onclick="event.stopPropagation();padamRekod('${r.id}')">×</button>
+            </div>
+          </div>`).join('')
+        : `<div class="rekod-item" style="color:var(--muted);font-size:0.8rem;font-style:italic;">Tiada catatan lagi.</div>`;
+      panelHtml=`
+        <div class="rekod-panel">
+          <div class="rekod-panel-header">
+            <span class="rekod-panel-title">📋 ${kr.length} Catatan</span>
+            <button class="ri-btn ri-btn-edit" onclick="event.stopPropagation();bukaCatatan('${k.id}')">+ Tambah</button>
+          </div>
+          ${items}
+        </div>`;
+    }
+
+    return `
+      <div class="pond-card ${isExp?'expanded':''}" onclick="toggleExpand('${k.id}')">
+        <div class="pond-wave"></div>
+        <div class="pond-card-top">
+          <div class="pond-header">
+            <div class="pond-name">${k.nama}</div>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <span class="pond-badge ${badgeCls}">${badgeTxt}</span>
+              <span style="font-size:0.8rem;color:var(--muted);">${isExp?'▲':'▼'}</span>
+            </div>
+          </div>
+          <div class="pond-meta">🐠 ${k.spesies} · ${k.jenis}${k.saiz?' · '+k.saiz:''}</div>
+          <div class="pond-stats">
+            <div><div class="ps-label">Bilangan</div><div class="ps-value">${(k.bilangan||0).toLocaleString()} ekor</div></div>
+            <div><div class="ps-label">Umur</div><div class="ps-value ${ac}">${umur} hari</div></div>
+            <div><div class="ps-label">Tarikh Masuk</div><div class="ps-value" style="font-size:0.78rem">${fmtTarikh(k.tarikh)}</div></div>
+            <div><div class="ps-label">Saiz Benih</div><div class="ps-value" style="font-size:0.76rem">${k.saizBenih||'—'}</div></div>
+          </div>
+          ${k.nota?`<div class="pond-nota">📌 ${k.nota}</div>`:''}
+          <div class="pond-actions" onclick="event.stopPropagation()">
+            <button class="card-btn-rekod" onclick="bukaCatatan('${k.id}')">+ Catatan</button>
+            <button class="btn btn-outline" onclick="bukaModalKolam('${k.id}')">Edit</button>
+            <button class="btn btn-danger" onclick="padamKolam('${k.id}')">🗑</button>
+          </div>
+        </div>
+        ${panelHtml}
+      </div>`;
+  }).join('');
+}
+
+function updateFilterKolam(){
+  const fk = document.getElementById('filterKolam');
+  if(!fk) return;
+  const cur = fk.value;
+  fk.innerHTML = '<option value="">Semua Kolam</option>'+
+    loadKolam().map(k=>`<option value="${k.id}"${cur===k.id?' selected':''}>${k.nama}</option>`).join('');
+}
+
+function renderRekod(){
+  const kolams=loadKolam(), rekods=loadRekod();
+  const search=(document.getElementById('searchBox')?.value||'').toLowerCase();
+  const fk=document.getElementById('filterKolam')?.value||'';
+  const filtered=rekods.filter(r=>{
+    const k=kolams.find(x=>x.id===r.kolamId);
+    if(fk&&r.kolamId!==fk) return false;
+    if(search){
+      const nm=k?k.nama.toLowerCase():'';
+      const nt=(r.nota||'').toLowerCase();
+      if(!nm.includes(search)&&!nt.includes(search)) return false;
+    }
+    return true;
+  }).sort((a,b)=>new Date(b.tarikh)-new Date(a.tarikh));
+
+  const tbody=document.getElementById('rekodTable');
+  tbody.innerHTML=!filtered.length
+    ?`<tr><td colspan="5" class="no-records">— Tiada rekod ditemui —</td></tr>`
+    :filtered.map(r=>{
+      const k=kolams.find(x=>x.id===r.kolamId);
+      const d=daysSince(r.tarikh);
+      return `<tr>
+        <td style="font-weight:700;">${k?k.nama:'—'}<br>
+          <span style="font-size:0.72rem;color:var(--muted);font-weight:400;">${k?k.spesies:''}</span></td>
+        <td style="font-size:0.82rem;">${fmtTarikh(r.tarikh)}</td>
+        <td>${agePill(d)}</td>
+        <td style="color:var(--muted);font-size:0.82rem;max-width:280px;line-height:1.4;">${r.nota||'<em>—</em>'}</td>
+        <td style="white-space:nowrap;">
+          <button class="ri-btn ri-btn-edit" style="margin-right:4px;" onclick="editCatatan('${r.id}')">Edit</button>
+          <button class="ri-btn ri-btn-del" onclick="padamRekod('${r.id}')">Padam</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+  const cl=document.getElementById('rekodCardList');
+  cl.innerHTML=!filtered.length
+    ?`<div class="no-records">— Tiada rekod ditemui —</div>`
+    :filtered.map(r=>{
+      const k=kolams.find(x=>x.id===r.kolamId);
+      const d=daysSince(r.tarikh);
+      return `
+        <div class="rekod-card">
+          <div class="rekod-card-head">
+            <div>
+              <div class="rekod-card-kolam">${k?k.nama:'—'}</div>
+              <div class="rekod-card-date">${k?k.spesies+' · ':''}${fmtTarikh(r.tarikh)}</div>
+            </div>
+            ${agePill(d)}
+          </div>
+          <div class="rekod-card-nota">${r.nota||'<em style="opacity:0.45">Tiada catatan</em>'}</div>
+          <div class="rekod-card-foot">
+            <button class="ri-btn ri-btn-edit" onclick="editCatatan('${r.id}')">Edit</button>
+            <button class="ri-btn ri-btn-del" onclick="padamRekod('${r.id}')">Padam</button>
+          </div>
+        </div>`;
+    }).join('');
+}
+
+// ── Seed ──────────────────────────────────────────────────
+(function seed(){
+  if(loadKolam().length) return;
+  const k1=uid(),k2=uid(),k3=uid();
+  const msBack=d=>new Date(Date.now()-d*86400000).toISOString().split('T')[0];
+  saveKolam([
+    {id:k1,nama:'Kolam 1',spesies:'Tilapia',bilangan:2000,tarikh:msBack(45),jenis:'Tanah',saiz:'20m×10m',saizBenih:'Anak (3–8cm)',nota:'Benih dari pembekal Kedah',ciptaTarikh:new Date().toISOString()},
+    {id:k2,nama:'Kolam 2',spesies:'Keli',bilangan:500,tarikh:msBack(130),jenis:'Terpal',saiz:'10m×5m',saizBenih:'Benih (<3cm)',nota:'Keli Afrika',ciptaTarikh:new Date().toISOString()},
+    {id:k3,nama:'Kolam 3',spesies:'Tilapia',bilangan:1200,tarikh:msBack(22),jenis:'Simen',saiz:'5m×3m',saizBenih:'Benih (<3cm)',nota:'Benih MT hormon',ciptaTarikh:new Date().toISOString()},
+  ]);
+  saveRekod([
+    {id:uid(),kolamId:k1,tarikh:msBack(3),nota:'Tukar air 30%, ikan nampak aktif',ciptaTarikh:new Date().toISOString()},
+    {id:uid(),kolamId:k1,tarikh:msBack(10),nota:'Bagi ubat anti-parasit dos pertama',ciptaTarikh:new Date().toISOString()},
+    {id:uid(),kolamId:k2,tarikh:msBack(1),nota:'Berat semasa ~210g, pertumbuhan baik',ciptaTarikh:new Date().toISOString()},
+    {id:uid(),kolamId:k3,tarikh:msBack(0),nota:'Benih baru masuk, adaptasi kolam',ciptaTarikh:new Date().toISOString()},
+  ]);
+})();
+
+renderAll();
+setInterval(renderAll,60000);
+</script>
+</body>
+</html>
